@@ -87,3 +87,7 @@
 .workload-select small { color: #5d6d66; }
 .workload-badge { display: inline-block; margin-inline: 4px; color: #405348; background: #e6efe9; padding: 1px 4px; border-radius: 4px; }
 .long-work-error { color: #9b4136; overflow-wrap: anywhere; }
+.long-work-archive { margin-top: 8px; font-size: .8rem; }
+.long-work-archive summary { cursor: pointer; color: #5d6d66; }
+.long-work-archived-row strong { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.long-work-archived-row small { color: #5d6d66; }

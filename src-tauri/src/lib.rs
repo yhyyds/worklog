@@ -61,6 +61,11 @@ pub fn run() {
             app.manage(Database(Mutex::new(connection)));
             app.manage(integrations::LocalApi::default());
             app.manage(storage::StorageRuntime::new(app_dir, data_dir));
+            // A normal Worklog launch starts MCP even if the integrations window is never opened.
+            // Failure must not prevent access to the local journal; the panel can retry manually.
+            if let Err(error) = integrations::start_default_mcp(app.handle()) {
+                eprintln!("无法自动启动 Worklog MCP：{error}");
+            }
             if let Some(path) = demo_dir {
                 if let Some(window) = app.get_webview_window("main") {
                     window.set_title(&format!("Worklog 1.0 · 隔离演示 · {}",path.display()))?;

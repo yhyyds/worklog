@@ -1,6 +1,6 @@
 [package]
 name = "worklog"
-version = "2.0.2"
+version = "2.0.3"
 description = "Local-first work journal, planner and focus timer"
 authors = ["Worklog contributors"]
 license = "MIT"

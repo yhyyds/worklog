@@ -39,7 +39,7 @@
 
 ## 开发流程
 
-当前迭代为 `2.0.2`，基于日程集成分支的 2.0.1 提交 `8914f5a`，由外部客户端使用 MCP，Worklog 负责提案审批。2.0 系列基于 `baseline/1.5.2` 提交 `48acba9`。
+当前迭代为 `2.0.3`，基于日程集成分支的 2.0.2 提交 `9150b92`，自动开启本机 MCP，Worklog 仍负责提案审批；完成的长期主任务移入可重开的折叠归档。2.0 系列基于 `baseline/1.5.2` 提交 `48acba9`。
 
 1. 先读 `README.md`、`docs/HANDOFF.md`、`docs/DECISIONS.md`、`docs/CONVERSATION_HANDOFF.md` 和 `docs/BACKLOG.md`。
 2. 先诊断和列出影响文件，再修改。

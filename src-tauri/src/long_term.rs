@@ -99,9 +99,9 @@ fn move_from_day(connection: &mut Connection, input: MoveToLongTermInput) -> Res
     }
     if let Some(parent_id) = &input.parent_id {
         if !children.is_empty() { return Err("有子任务的主任务只能整体移为长期主任务".into()); }
-        let exists = tx.query_row("SELECT 1 FROM long_term_work WHERE id=?1 AND parent_id IS NULL", [parent_id], |_| Ok(true))
+        let exists = tx.query_row("SELECT 1 FROM long_term_work WHERE id=?1 AND parent_id IS NULL AND completed=0", [parent_id], |_| Ok(true))
             .optional().map_err(|error| error.to_string())?.unwrap_or(false);
-        if !exists { return Err("所选长期主任务不存在".into()); }
+        if !exists { return Err("所选长期主任务不存在或已完成，请先重开".into()); }
     }
     validate_workload(input.parent_id.is_some(), input.workload.as_deref())?;
     for task in std::iter::once(source).chain(children.iter().copied()) {
@@ -337,6 +337,29 @@ mod tests {
         let moved = list(&connection).unwrap().remove(1);
         assert_eq!(moved.parent_id, Some(destination.id));
         assert_eq!(moved.workload.as_deref(), Some("very_large"));
+    }
+
+    #[test]
+    fn archived_parent_rejects_transfer_until_reopened() {
+        let mut connection = Connection::open_in_memory().unwrap();
+        db::initialize(&connection).unwrap();
+        let parent_input = SaveLongTermInput {
+            id: None, parent_id: None, title: "已完成计划".into(), workload: None, completed: true,
+        };
+        let destination = save(&connection, &parent_input).unwrap();
+        let task = commands::create_task_core(&mut connection, daily_task(None, None)).unwrap().tasks.remove(0);
+        let input = || MoveToLongTermInput {
+            work_date: "2026-11-23".into(), instance_id: task.id.clone(), parent_id: Some(destination.clone()),
+            title: "新事项".into(), workload: Some("light".into()),
+        };
+        assert!(move_from_day(&mut connection, input()).unwrap_err().contains("请先重开"));
+        assert_eq!(db::read_day(&connection, "2026-11-23").unwrap().tasks.len(), 1);
+        assert_eq!(list(&connection).unwrap().len(), 1);
+        save(&connection, &SaveLongTermInput {
+            id: Some(destination.clone()), completed: false, ..parent_input
+        }).unwrap();
+        assert!(move_from_day(&mut connection, input()).unwrap().tasks.is_empty());
+        assert!(list(&connection).unwrap().iter().any(|item| item.parent_id.as_deref() == Some(destination.as_str())));
     }
 
     #[test]

@@ -64,3 +64,11 @@ export function groupLongTermItems(items: LongTermItem[]) {
     return { item, children, completedChildren: children.filter((child) => child.completed).length }
   })
 }
+
+export function partitionLongTermGroups(items: LongTermItem[]) {
+  const groups = groupLongTermItems(items)
+  return {
+    active: groups.filter(({ item }) => !item.completed),
+    completed: groups.filter(({ item }) => item.completed),
+  }
+}
