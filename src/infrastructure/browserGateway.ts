@@ -67,6 +67,9 @@ export class BrowserGateway implements WorklogGateway {
     if (children.length && input.parentId) throw new Error('有子任务的主任务只能整体移为长期主任务')
     if (day.focus?.taskId === source.id) throw new Error('请先结束该任务的进行中专注')
     const storage = loadLongTermStorage()
+    if (input.parentId !== null && !storage.items.some((item) => item.id === input.parentId && item.parentId === null && !item.completed)) {
+      throw new Error('所选长期主任务不存在或已完成，请先重开')
+    }
     const moved = [source, ...children]
     const ids = new Set(moved.map((task) => task.permanentTaskId))
     const hasFuture = Object.keys(localStorage).filter((key) => key.startsWith('worklog.day.'))

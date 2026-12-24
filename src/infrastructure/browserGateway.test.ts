@@ -61,6 +61,17 @@ describe('long-term work integration', () => {
     expect(loadStoredDay(workDate).tasks).toHaveLength(3)
   })
 
+  it('rejects moving a daily task into an archived parent until it is reopened', async () => {
+    const [parent] = await gateway.saveLongTermWork({ id: null, parentId: null, title: '已完成计划', workload: null, completed: true })
+    const day = await gateway.createTask({ ...taskInput, parentId: null })
+    const input = { workDate, instanceId: day.tasks[0].id, parentId: parent.id, title: '新事项', workload: 'light' } as const
+    await expect(gateway.moveTaskToLongTerm(input)).rejects.toThrow('请先重开')
+    expect((await gateway.getDaySnapshot(workDate)).tasks).toHaveLength(1)
+    await gateway.saveLongTermWork({ ...parent, completed: false })
+    expect((await gateway.moveTaskToLongTerm(input)).tasks).toEqual([])
+    expect((await gateway.listLongTermWork()).find((item) => item.parentId === parent.id)?.title).toBe('新事项')
+  })
+
   it('starts and switches long-term focus with correctly associated thoughts', async () => {
     const [{ id }] = await gateway.saveLongTermWork({ id: null, parentId: null, title: '设备选型', workload: null, completed: false })
     const target = LONG_TERM_FOCUS_PREFIX + id

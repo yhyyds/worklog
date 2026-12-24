@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
-import { groupLongTermItems, WORKLOAD_LABELS, type LongTermItem, type SaveLongTermItem, type Workload } from '../domain/longTerm'
+import { partitionLongTermGroups, WORKLOAD_LABELS, type LongTermItem, type SaveLongTermItem, type Workload } from '../domain/longTerm'
 import { createGateway } from '../infrastructure/createGateway'
 
 export function WorkloadSelect({ value, onChange }: { value: Workload | null; onChange: (value: Workload | null) => void }) {
@@ -16,7 +16,7 @@ export function WorkloadSelect({ value, onChange }: { value: Workload | null; on
 export default function LongTermWork({ onItemsChange }: { onItemsChange: (items: LongTermItem[]) => void }) {
   const gateway = useMemo(createGateway, [])
   const [items, setItems] = useState<LongTermItem[]>([])
-  const groups = useMemo(() => groupLongTermItems(items), [items])
+  const { active: groups, completed: archivedGroups } = useMemo(() => partitionLongTermGroups(items), [items])
   const [expanded, setExpanded] = useState<string | null>(null)
   const [edit, setEdit] = useState<SaveLongTermItem | null>(null)
   const [loading, setLoading] = useState(true)
@@ -60,6 +60,9 @@ export default function LongTermWork({ onItemsChange }: { onItemsChange: (items:
     setError(null)
     try {
       setItems(await gateway.saveLongTermWork(input))
+      if (input.completed && input.parentId === null) {
+        setExpanded((current) => current === input.id ? null : current)
+      }
       if (closeForm) setEdit(null)
       window.dispatchEvent(new Event('worklog:reload'))
     } catch (reason) {
@@ -91,12 +94,12 @@ export default function LongTermWork({ onItemsChange }: { onItemsChange: (items:
 
   return <section className="long-work" aria-labelledby="long-work-title">
     <header className="long-work-heading">
-      <div><h3 id="long-work-title">长期工作任务</h3><p>跨天保留，展开主任务查看子事项</p></div>
+      <div><h3 id="long-work-title">长期工作任务</h3><p>跨天保留，完成后归档</p></div>
       <button type="button" className="primary small" disabled={busy || edit !== null} onClick={() => start(null)}>＋ 新增长期任务</button>
     </header>
     {error && <p role="alert" className="long-work-error">{error}</p>}
     {edit?.id === null && edit.parentId === null && editor}
-    {groups.length === 0 && !edit && !error && <p className="long-work-empty">{loading ? '正在读取…' : '暂时没有长期任务'}</p>}
+    {groups.length === 0 && !edit && !error && <p className="long-work-empty">{loading ? '正在读取…' : '暂时没有未完成的长期任务'}</p>}
     <div className="long-work-list">
       {groups.map(({ item, children, completedChildren }) => {
         const open = expanded === item.id
@@ -107,11 +110,11 @@ export default function LongTermWork({ onItemsChange }: { onItemsChange: (items:
               disabled={saving || (edit?.parentId != null && edit.parentId === expanded)}
               onClick={() => setExpanded(open ? null : item.id)}>
               <span aria-hidden="true">{open ? '▾' : '▸'}</span>
-              <strong className={item.completed ? 'strike' : ''}>{item.title}</strong>
+              <strong>{item.title}</strong>
               <small>{completedChildren}/{children.length} 子事项</small>
             </button>
             <button type="button" disabled={busy || edit !== null} onClick={() => setEdit(item)} aria-label={`编辑长期任务：${item.title}`}>编辑</button>
-            <button type="button" disabled={busy || edit !== null} onClick={() => toggle(item)} aria-label={`${item.completed ? '重开' : '完成'}长期任务：${item.title}`}>{item.completed ? '重开' : '完成'}</button>
+            <button type="button" disabled={busy || edit !== null} onClick={() => toggle(item)} aria-label={`完成长期任务：${item.title}`}>完成</button>
           </div>
           {edit?.id === item.id && editor}
           <div id={childId} hidden={!open} className="long-work-children">
@@ -131,5 +134,17 @@ export default function LongTermWork({ onItemsChange }: { onItemsChange: (items:
         </article>
       })}
     </div>
+    {archivedGroups.length > 0 && <details className="long-work-archive">
+      <summary>已完成的长期任务（{archivedGroups.length}）</summary>
+      <div className="long-work-list">
+        {archivedGroups.map(({ item, children, completedChildren }) => <article key={item.id}>
+          <div className="long-work-row long-work-archived-row">
+            <strong className="strike">{item.title}</strong>
+            <small>{completedChildren}/{children.length} 子事项</small>
+            <button type="button" disabled={busy || edit !== null} onClick={() => toggle(item)} aria-label={`重开长期任务：${item.title}`}>重开</button>
+          </div>
+        </article>)}
+      </div>
+    </details>}
   </section>
 }

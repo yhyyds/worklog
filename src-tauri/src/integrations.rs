@@ -50,6 +50,11 @@ pub(crate) fn stop_local_api(api: State<'_, LocalApi>) -> Result<(), String> {
     Ok(())
 }
 
+// Start the same authenticated, proposal-only MCP session used by the integrations panel.
+pub(crate) fn start_default_mcp(app: &AppHandle) -> Result<(), String> {
+    start_local_api(app.clone(), app.state::<LocalApi>(), false, true).map(|_| ())
+}
+
 #[tauri::command]
 pub(crate) fn start_local_api(app: AppHandle, api: State<'_, LocalApi>, allow_write: bool, mcp_mode: bool) -> Result<ApiSession, String> {
     if mcp_mode && allow_write { return Err("MCP 模式的提案须经 Worklog 确认".into()); }

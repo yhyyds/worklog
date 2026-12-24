@@ -43,6 +43,7 @@ function App() {
   const [editingTaskId, setEditingTaskId] = useState<string | null>(null)
   const [longTermItems, setLongTermItems] = useState<LongTermItem[]>([])
   const longTermParents = useMemo(() => longTermItems.filter((item) => item.parentId === null), [longTermItems])
+  const activeLongTermParents = useMemo(() => longTermParents.filter((item) => !item.completed), [longTermParents])
   const [pauseOpen, setPauseOpen] = useState(false)
   const [pauseReason, setPauseReason] = useState('')
   const [tick, setTick] = useState(Date.now())
@@ -60,7 +61,7 @@ function App() {
   const activeKey = day.focus?.longTermId ? LONG_TERM_FOCUS_PREFIX + day.focus.longTermId : day.focus?.taskId
   const dailyTargets = day.tasks.filter((task) => !task.parentId && task.status !== 'completed')
     .map((task) => ({ id: task.id, label: `${task.displayCode} ${task.title}` }))
-  const longTermTargets = longTermParents.filter((item) => !item.completed)
+  const longTermTargets = activeLongTermParents
     .map((item) => ({ id: LONG_TERM_FOCUS_PREFIX + item.id, label: item.title }))
   const availableTargets = [...dailyTargets, ...longTermTargets]
   const activeTask = day.tasks.find((task) => task.id === day.focus?.taskId)
@@ -101,7 +102,7 @@ function App() {
 
   function editTask(task: DayTask, hasChildren = false) {
     return <TaskEditForm task={task} onSave={updateTask} onCancel={() => setEditingTaskId(null)}
-      onMove={moveTask} longTermParents={longTermParents} hasChildren={hasChildren} busy={worklog.busy}/>
+      onMove={moveTask} longTermParents={activeLongTermParents} hasChildren={hasChildren} busy={worklog.busy}/>
   }
 
   function toggleTask(task: DayTask) {

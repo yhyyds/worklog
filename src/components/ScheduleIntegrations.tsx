@@ -120,7 +120,7 @@ export default function ScheduleIntegrations() {
         {!desktop ? <p>请在桌面版使用日程集成。</p> : <>
           <section className="integration-section">
             <h3>外部软件接口 {session ? '· 运行中' : ''}</h3>
-            <p>供同一台电脑上的外部程序使用。启动后发放本次会话的令牌。</p>
+            <p>Worklog 启动时自动开启 MCP，关闭此窗口或隐藏到托盘不会停止接口。可手动停止或切换 REST API；下次启动将恢复 MCP。接口地址和令牌仅在本次会话有效。</p>
             {!session && <label className="integration-option">接口模式 <select value={apiMode} disabled={apiBusy} onChange={(event) => setApiMode(event.target.value as ApiMode)}>
               <option value="mcp">MCP · 提案需确认</option>
               <option value="read">API · 只读</option>
